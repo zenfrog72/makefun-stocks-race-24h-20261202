@@ -130,7 +130,8 @@ function trackFor(symbol: string): SymTrack {
 }
 
 // Volatility scale: trailing 480 one-minute log returns (bps), population
-// stdev over a 6 bps reference, clamped so thresholds stay cost-aware.
+// stdev (via sumSquares) over a 6 bps reference, clamped so thresholds
+// stay cost-aware.
 function volScale(tr: SymTrack): number {
   const total = tr.rets.length;
   const n = Math.min(total, 480);
@@ -139,12 +140,12 @@ function volScale(tr: SymTrack): number {
   let sum = 0;
   for (let i = start; i < total; i++) sum += tr.rets[i];
   const mean = sum / n;
-  let ss = 0;
+  let sumSquares = 0;
   for (let i = start; i < total; i++) {
     const d = tr.rets[i] - mean;
-    ss += d * d;
+    sumSquares += d * d;
   }
-  const sd = Math.sqrt(ss / n);
+  const sd = Math.sqrt(sumSquares / n);
   return Math.min(1.5, Math.max(0.55, sd / CFG.volRefBps));
 }
 
